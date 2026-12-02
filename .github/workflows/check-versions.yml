@@ -17,28 +17,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Run Version Update Script
-        run: python scripts/update_versions.py
-
-      - name: Check for changes
-        id: git-check
+      - name: Find latest version
+        id: latest-version
         run: |
-          git diff --exit-code .versions || echo "changes=true" >> $GITHUB_OUTPUT
+          set -euo pipefail
+
+          version_url="https://raw.githubusercontent.com/wpilibsuite/WPILibInstaller-Avalonia/refs/heads/main/gradle.properties"
+          version=$(curl -fsS "$version_url" | sed -n 's/^gradleRioVersion: *//p')
+
+          if [[ -z "$version" ]]; then
+            # echo "::error::Could not determine the latest WPILib version"
+            exit 1
+          fi
+
+          echo "value=$version" >> $GITHUB_OUTPUT       
+
+      - name: Check whether version exists
+        id: version-exists
+        env: 
+          VERSION: ${{ steps.latest-version.outputs.value }}
+        run: |
+          set -euo pipefail
+
+          if [[ -d "./versions/$VERSION" ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and Push Changes
-        if: steps.git-check.outputs.changes == 'true'
+        env:
+          VERSION: ${{ steps.latest-version.outputs.value }}
+        if: steps.version-exists.outputs.value == 'false'
         run: |
+          set -euo pipefail
+
+          touch versions/$VERSION
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           
-          # Read new version for commit message
-          NEW_VERSION=$(grep "WPILIB_VERSION=" .versions | cut -d= -f2)
-          
-          git add .versions
-          git commit -m "chore: add WPILib $NEW_VERSION"
+          git add -- "./versions/$VERSION"
+          git commit -m "chore(versions): add WPILib v$VERSION"
           git push
