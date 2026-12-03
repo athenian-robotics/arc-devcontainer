@@ -1,0 +1,76 @@
+name: Rebuild and Update Base Container
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: athenian-robotics/container-base
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'base.Dockerfile'
+  schedule:
+  - cron: '0 0 1 * *' # Run monthly
+  workflow_dispatch:
+  
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get unique version
+        run: |
+          YEAR_MONTH="$(date -u +%y.%m)"
+
+          # Find this month's newest release, if any exist 
+          LATEST_PATCH=$(git tag -l "${YEAR_MONTH}-*" | sed "s/^${YEAR_MONTH}-//" | sort -n | tail -n 1)
+
+          # Find a patch number to use for this release
+          if [ -z "$LATEST_PATCH" ]; then
+            NEW_PATCH=1
+          else
+            NEW_PATCH=$((LATEST_PATCH + 1))
+          fi
+
+          VERSION_TAG="${YEAR_MONTH}-${NEW_PATCH}"
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
+
+      - name: Set up QEMU (for multi-arch)
+        uses: docker/setup-qemu-action@v3          
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          file: base.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.VERSION_TAG }}
+          cache-from: type=gha,scope=base-image
+          cache-to: type=gha,mode=max,scope=base-image
+
+      - name: Tag git commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git tag "${{ env.VERSION_TAG }}"
+          git push origin "${{ env.VERSION_TAG }}"
