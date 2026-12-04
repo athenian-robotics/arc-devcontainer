@@ -60,8 +60,6 @@ jobs:
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v6
-        env:
-          BUILDKIT_PROGRESS: plain
         with:
           file: base.Dockerfile
           platforms: linux/amd64,linux/arm64
@@ -69,7 +67,6 @@ jobs:
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.VERSION_TAG }}
           cache-from: type=gha,scope=base-image
           cache-to: type=gha,mode=max,scope=base-image
-          progress: plain
 
       - name: Tag git commit
         run: |
