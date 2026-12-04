@@ -9,6 +9,7 @@ on:
     branches: [ "main" ]
     paths:
       - 'base.Dockerfile'
+      - '.github/workflows/rebuild-base.yml'
   schedule:
   - cron: '0 0 1 * *' # Run monthly
   workflow_dispatch:
