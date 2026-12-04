@@ -18,6 +18,8 @@ RUN apt-get update && apt-get install -y \
 USER vscode
 WORKDIR /home/vscode
 
+RUN mkdir -p /home/vscode/extension-artifacts
+
 RUN set -eu; \
     if [ "$TARGETARCH" = "amd64" ]; then \
         wget -nv "https://open-vsx.org/api/redhat/java/linux-x64/latest/file/download" \
