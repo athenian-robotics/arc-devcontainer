@@ -66,6 +66,7 @@ jobs:
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.VERSION_TAG }}
           cache-from: type=gha,scope=base-image
           cache-to: type=gha,mode=max,scope=base-image
+          progress: plain
 
       - name: Tag git commit
         run: |
