@@ -60,6 +60,8 @@ jobs:
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v6
+        env:
+          BUILDKIT_PROGRESS: plain
         with:
           file: base.Dockerfile
           platforms: linux/amd64,linux/arm64
