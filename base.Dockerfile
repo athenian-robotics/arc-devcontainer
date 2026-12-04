@@ -13,8 +13,8 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     && apt-get clean -y && rm -rf /var/lib/apt/lists/*
 
-USER frcdev
-WORKDIR /home/frcdev
+USER vscode
+WORKDIR /home/vscode
 
 RUN set -eu; \
     if [ "$TARGETARCH" = "amd64" ]; then \
